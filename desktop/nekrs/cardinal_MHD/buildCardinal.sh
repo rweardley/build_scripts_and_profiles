@@ -70,8 +70,7 @@ nvcc --version
 # Get Cardinal & dependencies
 
 cd $INSTALL_DIR
-# git clone https://github.com/neams-th-coe/cardinal.git $DIR_NAME
-git clone -b update-v25 https://github.com/nandu90/cardinal.git $DIR_NAME
+git clone https://github.com/neams-th-coe/cardinal.git $DIR_NAME
 cd $INSTALL_DIR/$DIR_NAME
 
 # patch Makefile to include mhd additions
