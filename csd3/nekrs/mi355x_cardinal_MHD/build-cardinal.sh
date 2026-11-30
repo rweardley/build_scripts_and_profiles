@@ -1,15 +1,21 @@
 #!/bin/bash
 
-# manually checkout Cardinal before running this build script
-#     --> git clone https://github.com/neams-th-coe/cardinal.git
-# and remember to also
-#     1. add CARDINAL_HOME to your $PATH
-#     --> export CARDINAL_HOME=$HOME/software/cardinal_v26_build/cardinal/
-#     --> export PATH=$CARDINAL_HOME:$PATH
-#     2. set the NEKRS_HOME environment variable
-#     --> export NEKRS_HOME=$HOME/software/cardinal_v26_build/cardinal/install
-
 set -eo pipefail
+
+# get date
+DATE_TODAY=$(date +'%y%m%d')
+
+# set installation location
+
+# MY_RDS=       # set $MY_RDS here if required
+DIR_NAME=cardinal_MHD-v26_${DATE_TODAY}
+NEKRS_GENERAL_DIR=${MY_RDS}/NekRS/MI355X
+INSTALL_DIR=${NEKRS_GENERAL_DIR}/${DIR_NAME}
+
+# Direct install script to the nekrs_mhd repo; set as required
+# shouldn't change the name of the directory itself
+NEKRS_MHD_DIR=${HOME}/nekMHD-v26
+
 
 # =============================================================================
 # Build controls
@@ -36,26 +42,63 @@ export ENABLE_NEK=true
 export ENABLE_OPENMC=false
 export ENABLE_DAGMC=false
 
+## Don't modify this script below this line
+desktop/nekrs/cardinal_MHD/nekMHD_makefile.patch
+echo "module purge" > $HOME/.$PROFILE_NAME
+echo "module load rhel9/mi355x/base" >> $HOME/.$PROFILE_NAME
+echo "module load rocm/7.14" >> $HOME/.$PROFILE_NAME
+echo "module load openmpi/5.0.10/" >> $HOME/.$PROFILE_NAME
+echo "module load hdf5/1.14.6/llvm-amdgpu-7.14/openmpi/eoscda75" >> $HOME/.$PROFILE_NAME
+echo "module load python/3.14.6/" >> $HOME/.$PROFILE_NAME
+echo "export CC=mpicc" >> $HOME/.$PROFILE_NAME
+echo "export CXX=mpicxx" >> $HOME/.$PROFILE_NAMEdesktop/nekrs/cardinal_MHD/nekMHD_makefile.patch
+echo "export GPU_TARGETS=gfx950" >> $HOME/.$PROFILE_NAME
+echo "export HIP_PLATFORM=amd" >> $HOME/.$PROFILE_NAME
+echo "export HIPCXXFLAGS=\"-std=c++17\"" >> $HOME/.$PROFILE_NAME # fix for rocm 7.0 dropping c++14 support
+echo "export CARDINAL_HOME=${INSTALL_DIR}/cardinal" >> $HOME/.$PROFILE_NAME
+echo "export NEKRS_HOME=\${CARDINAL_HOME}/install" >> $HOME/.$PROFILE_NAME
+echo "export PATH=\${CARDINAL_HOME}:\${PATH}" >> $HOME/.$PROFILE_NAME
+echo "export PATH=\${NEKRS_HOME}/bin:\${PATH}" >> $HOME/.$PROFILE_NAME
 
-# =============================================================================
-# Zenith build environment
-# =============================================================================
-module purge
-module load rhel9/mi355x/base
-module load rocm/7.14
-module load openmpi/5.0.10/
-module load hdf5/1.14.6/llvm-amdgpu-7.14/openmpi/eoscda75
-module load python/3.14.6/
+echo "export NRS_RUN=$NEKRS_GENERAL_DIR/user_problems" >> $HOME/.$PROFILE_NAME
+echo "alias nrs='cd \${NRS_RUN} && ls'" >> $HOME/.$PROFILE_NAME
 
-export AMDGPU_TARGETS=gfx950 GPU_TARGETS=gfx950 HIP_PLATFORM=amd
-export CC=mpicc CXX=mpicxx FC=mpif90
+# Load NekRS profile
+
+source ~/.$PROFILE_NAME
 
 # Python environment used by the Cardinal build.
 source setup-cardinal-venv.sh
 
-# Run this script from the directory containing the Cardinal checkout.
-INSTALL_DIR="${PWD}"
+# Set up directories
 export CARDINAL_DIR="${INSTALL_DIR}/cardinal"
+
+# make directory
+mkdir -p $INSTALL_DIR
+
+# store details of build environment
+
+mkdir $INSTALL_DIR/setup
+cd $INSTALL_DIR/setup
+module list > log.module_list
+env > log.env
+rocminfo > log.rocminfo
+rocm-smi > log.rocm-smi
+rocm-smi --showtopo > log.rocm-smi-topo
+
+cp ~/.bashrc log.bashrc
+cp ~/.bash_profile log.bash_profile
+cp ~/.$PROFILE_NAME log.$PROFILE_NAME
+
+# Get Cardinal & dependenciesdesktop/nekrs/cardinal_MHD/nekMHD_makefile.patch
+
+cd $INSTALL_DIR
+git clone https://github.com/neams-th-coe/cardinal.git
+cd cardinal
+git checkout 519e7fef1f47dc11119cf5f72d6ae3635a58d988
+
+# patch Makefile to include mhd additions
+git apply $ORIGIN_DIR/nekMHD_makefile.patch
 
 # Reject invalid rebuild modes before modifying the build tree.
 case "$REBUILD_MODE" in
@@ -173,14 +216,22 @@ if [[ "$REBUILD_MODE" == "deps" ]] ; then
     ./contrib/moose/scripts/update_and_rebuild_wasp.sh
 fi
 
+# =============================================================================
+# Replace NekRS with NekMHD
+# =============================================================================
+
+if [[ "$REBUILD_MODE" == "nekrs" || "$REBUILD_MODE" == "deps" ]] ; then
+    rm -rf $CARDINAL_DIR/build/nekrs
+    rm -rf $CARDINAL_DIR/contrib/nekrs
+    cp -r $NEKRS_MHD_DIR $CARDINAL_DIR/contrib/nekrs
+    cd $CARDINAL_DIR/contrib/nekrs
+    git apply $ORIGIN_DIR/syncwarp.patch # syncwarp patch
+    git apply $ORIGIN_DIR/hypre_cmake.patch # hypre cmake patch
+fi
 
 # =============================================================================
-# NekRS rebuild and Zenith linker patch
+# Zenith linker patch
 # =============================================================================
-if [[ "$REBUILD_MODE" == "nekrs" ]] ; then
-    echo "=== Cleaning NekRS build directory ==="
-    rm -rf "$CARDINAL_DIR/build/nekrs"
-fi
 
 if [[ "$REBUILD_MODE" == "nekrs" || "$REBUILD_MODE" == "deps" ]] ; then
     # Avoid a Nek5000/ScaLAPACK icopy_ symbol collision in the JIT library.
