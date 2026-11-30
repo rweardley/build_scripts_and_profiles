@@ -72,6 +72,7 @@ nvcc --version
 cd $INSTALL_DIR
 git clone https://github.com/neams-th-coe/cardinal.git $DIR_NAME
 cd $INSTALL_DIR/$DIR_NAME
+git checkout 519e7fef1f47dc11119cf5f72d6ae3635a58d988
 
 # patch Makefile to include mhd additions
 git apply $ORIGIN_DIR/nekMHD_makefile.patch

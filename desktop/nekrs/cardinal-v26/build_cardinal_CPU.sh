@@ -55,6 +55,7 @@ source $HOME/.$PROFILE_NAME
 cd $INSTALL_DIR
 git clone https://github.com/neams-th-coe/cardinal.git $DIR_NAME
 cd $INSTALL_DIR/$DIR_NAME
+git checkout 519e7fef1f47dc11119cf5f72d6ae3635a58d988
 
 ./scripts/get-dependencies.sh
 ./contrib/moose/scripts/update_and_rebuild_petsc.sh --download-cmake
