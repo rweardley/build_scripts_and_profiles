@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -eo pipefail
-
 # get date
 DATE_TODAY=$(date +'%y%m%d')
 
@@ -28,6 +26,7 @@ export METHOD=opt
 export METHODS="$METHOD"
 
 REBUILD_MODE=deps
+#REBUILD_MODE=nekrs
 
 export MOOSE_JOBS=32
 
