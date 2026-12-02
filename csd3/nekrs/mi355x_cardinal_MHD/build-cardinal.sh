@@ -16,7 +16,6 @@ INSTALL_DIR=${NEKRS_GENERAL_DIR}/${DIR_NAME}
 # shouldn't change the name of the directory itself
 NEKRS_MHD_DIR=${HOME}/nekMHD-v26
 
-
 # =============================================================================
 # Build controls
 # =============================================================================
@@ -42,8 +41,12 @@ export ENABLE_NEK=true
 export ENABLE_OPENMC=false
 export ENABLE_DAGMC=false
 
+PROFILE_NAME=cardinal_MHD_mi355x_${DATE_TODAY}_profile
+
 ## Don't modify this script below this line
-desktop/nekrs/cardinal_MHD/nekMHD_makefile.patch
+
+ORIGIN_DIR=$PWD
+
 echo "module purge" > $HOME/.$PROFILE_NAME
 echo "module load rhel9/mi355x/base" >> $HOME/.$PROFILE_NAME
 echo "module load rocm/7.14" >> $HOME/.$PROFILE_NAME
@@ -51,7 +54,8 @@ echo "module load openmpi/5.0.10/" >> $HOME/.$PROFILE_NAME
 echo "module load hdf5/1.14.6/llvm-amdgpu-7.14/openmpi/eoscda75" >> $HOME/.$PROFILE_NAME
 echo "module load python/3.14.6/" >> $HOME/.$PROFILE_NAME
 echo "export CC=mpicc" >> $HOME/.$PROFILE_NAME
-echo "export CXX=mpicxx" >> $HOME/.$PROFILE_NAMEdesktop/nekrs/cardinal_MHD/nekMHD_makefile.patch
+echo "export CXX=mpicxx" >> $HOME/.$PROFILE_NAME
+echo "export FC=mpifort" >> $HOME/.$PROFILE_NAME
 echo "export GPU_TARGETS=gfx950" >> $HOME/.$PROFILE_NAME
 echo "export HIP_PLATFORM=amd" >> $HOME/.$PROFILE_NAME
 echo "export HIPCXXFLAGS=\"-std=c++17\"" >> $HOME/.$PROFILE_NAME # fix for rocm 7.0 dropping c++14 support
@@ -132,6 +136,14 @@ if [[ "$REBUILD_MODE" == "deps" ]] ; then
 
     echo "=== Fetching Cardinal dependencies ==="
     ./scripts/get-dependencies.sh
+
+    # Replace NekRS with NekMHD
+    rm -rf $CARDINAL_DIR/contrib/nekRS
+    cp -r $NEKRS_MHD_DIR $CARDINAL_DIR/contrib/nekRS
+    cd $CARDINAL_DIR/contrib/nekRS
+    git apply $ORIGIN_DIR/syncwarp.patch # syncwarp patch
+    git apply $ORIGIN_DIR/hypre_cmake.patch # hypre cmake patch; not sure if this is needed as well as the sed patches belo
+    cd $CARDINAL_DIR
 
     # NekRS bundles HYPRE 2.32, whose HIP code uses warp-sync builtins that
     # conflict with the ROCm 7 toolchain on Zenith. Disable those builtins.
@@ -216,22 +228,15 @@ if [[ "$REBUILD_MODE" == "deps" ]] ; then
     ./contrib/moose/scripts/update_and_rebuild_wasp.sh
 fi
 
+
 # =============================================================================
-# Replace NekRS with NekMHD
+# NekRS rebuild and Zenith linker patch
 # =============================================================================
 
-if [[ "$REBUILD_MODE" == "nekrs" || "$REBUILD_MODE" == "deps" ]] ; then
-    rm -rf $CARDINAL_DIR/build/nekrs
-    rm -rf $CARDINAL_DIR/contrib/nekrs
-    cp -r $NEKRS_MHD_DIR $CARDINAL_DIR/contrib/nekrs
-    cd $CARDINAL_DIR/contrib/nekrs
-    git apply $ORIGIN_DIR/syncwarp.patch # syncwarp patch
-    git apply $ORIGIN_DIR/hypre_cmake.patch # hypre cmake patch
+if [[ "$REBUILD_MODE" == "nekrs" ]] ; then
+    echo "=== Cleaning NekRS build directory ==="
+    rm -rf "$CARDINAL_DIR/build/nekrs"
 fi
-
-# =============================================================================
-# Zenith linker patch
-# =============================================================================
 
 if [[ "$REBUILD_MODE" == "nekrs" || "$REBUILD_MODE" == "deps" ]] ; then
     # Avoid a Nek5000/ScaLAPACK icopy_ symbol collision in the JIT library.
