@@ -145,21 +145,21 @@ if [[ "$REBUILD_MODE" == "deps" ]] ; then
     git apply $ORIGIN_DIR/hypre_cmake.patch # hypre cmake patch; not sure if this is needed as well as the sed patches belo
     cd $CARDINAL_DIR
 
-    # NekRS bundles HYPRE 2.32, whose HIP code uses warp-sync builtins that
-    # conflict with the ROCm 7 toolchain on Zenith. Disable those builtins.
-    sed -i \
-      's|set(HYPRE_DEVICE_COMPILER_FLAGS ${HYPRE_FLAGS_EXTRA})|set(HYPRE_DEVICE_COMPILER_FLAGS "${HYPRE_FLAGS_EXTRA} -DHIP_DISABLE_WARP_SYNC_BUILTINS")|' \
-      contrib/nekRS/cmake/hypre.cmake
+    # # NekRS bundles HYPRE 2.32, whose HIP code uses warp-sync builtins that
+    # # conflict with the ROCm 7 toolchain on Zenith. Disable those builtins.
+    # sed -i \
+    #   's|set(HYPRE_DEVICE_COMPILER_FLAGS ${HYPRE_FLAGS_EXTRA})|set(HYPRE_DEVICE_COMPILER_FLAGS "${HYPRE_FLAGS_EXTRA} -DHIP_DISABLE_WARP_SYNC_BUILTINS")|' \
+    #   contrib/nekRS/cmake/hypre.cmake
 
-    # NekRS's bundled HYPRE does not automatically select the MI355X GPU target,
-    # so explicitly configure HIP compilation for gfx950.
-    sed -i \
-      's|set(HYPRE_BACKEND "--with-hip")|set(HYPRE_BACKEND "--with-hip" "--with-gpu-arch=gfx950")|' \
-      contrib/nekRS/cmake/hypre.cmake
+    # # NekRS's bundled HYPRE does not automatically select the MI355X GPU target,
+    # # so explicitly configure HIP compilation for gfx950.
+    # sed -i \
+    #   's|set(HYPRE_BACKEND "--with-hip")|set(HYPRE_BACKEND "--with-hip" "--with-gpu-arch=gfx950")|' \
+    #   contrib/nekRS/cmake/hypre.cmake
 
-    # Confirm the Zenith HYPRE patches were applied.
-    grep -n 'HIP_DISABLE_WARP_SYNC_BUILTINS' contrib/nekRS/cmake/hypre.cmake
-    grep -n -- '--with-gpu-arch=gfx950' contrib/nekRS/cmake/hypre.cmake
+    # # Confirm the Zenith HYPRE patches were applied.
+    # grep -n 'HIP_DISABLE_WARP_SYNC_BUILTINS' contrib/nekRS/cmake/hypre.cmake
+    # grep -n -- '--with-gpu-arch=gfx950' contrib/nekRS/cmake/hypre.cmake
 
     # Ensure NekRS/HYPRE is configured again after patching.
     rm -rf build/nekrs
