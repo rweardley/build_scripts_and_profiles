@@ -53,9 +53,9 @@ source $HOME/.$PROFILE_NAME
 # Get Cardinal & dependencies
 
 cd $INSTALL_DIR
-git clone -b v26-update https://github.com/nandu90/cardinal.git $DIR_NAME
+git clone https://github.com/neams-th-coe/cardinal.git $DIR_NAME
 cd $INSTALL_DIR/$DIR_NAME
-git checkout 09ed6437f5b173c2f2355024f9fcf14df0c5d737
+git checkout 519e7fef1f47dc11119cf5f72d6ae3635a58d988
 
 ./scripts/get-dependencies.sh
 ./contrib/moose/scripts/update_and_rebuild_petsc.sh --download-cmake
