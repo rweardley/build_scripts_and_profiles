@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH -A ZEA-P007-ZENITH-GPU
+#SBATCH -A CAM-P7-ZENITH-GPU
 #SBATCH -J Cardinal
 #SBATCH -p mi355x
 #SBATCH --nodes=1
